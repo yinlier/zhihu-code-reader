@@ -4,6 +4,7 @@ const nav = document.querySelector("nav");
 const main = document.querySelector("main");
 const statusLine = document.querySelector("[role=status]");
 const positions = host.getState() || {};
+const folded = new Set(positions.folded || []);
 let current = "";
 let snapshot;
 let reading;
@@ -26,6 +27,7 @@ function drawBody(section, item) {
 function loadVisible() {
   if (reading || snapshot?.busy || snapshot?.login || current !== "recommended") return;
   for (const article of main.querySelectorAll("article")) {
+    if (folded.has(article.dataset.id)) continue;
     const rect = article.getBoundingClientRect();
     if (rect.bottom < 0 || rect.top > innerHeight + 400) continue;
     const id = article.dataset.id;
@@ -41,6 +43,56 @@ function loadMore() {
   paging = true;
   request("more");
 }
+function articleAtViewport() {
+  const articles = Array.from(main.querySelectorAll("article"));
+  return articles.find(article => article.getBoundingClientRect().bottom > nav.getBoundingClientRect().bottom + 1);
+}
+
+window.addEventListener("keydown", event => {
+  if (current !== "recommended" || event.ctrlKey || event.metaKey || event.altKey ||
+      event.shiftKey || event.isComposing || (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable=true]"))) return;
+  const direction = event.key === "j" ? 1 : event.key === "k" ? -1 : 0;
+  if (!direction) return;
+  const article = articleAtViewport();
+  const next = direction > 0 ? article?.nextElementSibling : article?.previousElementSibling;
+  if (next?.tagName !== "ARTICLE") return;
+  event.preventDefault();
+  next.scrollIntoView({block:"start"});
+  next.querySelector("button")?.focus({preventScroll:true});
+});
+
+function renderArticle(item) {
+  const article = document.createElement("article");
+  article.dataset.id = item.id;
+  const header = document.createElement("header");
+  const title = document.createElement("h2");
+  title.className = "line entry";
+  title.textContent = item.title;
+  const toggle = document.createElement("button");
+  toggle.title = "折叠或展开正文（J 下一篇，K 上一篇）";
+  const body = document.createElement("div");
+  body.className = "line comment feed-body";
+  const sync = () => {
+    body.hidden = folded.has(item.id);
+    toggle.textContent = body.hidden ? "展开" : "折叠";
+    toggle.setAttribute("aria-expanded",String(!body.hidden));
+  };
+  toggle.onclick = () => {
+    if (body.hidden) folded.delete(item.id);
+    else folded.add(item.id);
+    positions.folded = [...folded];
+    sync();
+    article.scrollIntoView({block:"start"});
+    remember();
+    loadVisible();
+  };
+  header.append(title,toggle);
+  article.append(header,body);
+  main.append(article);
+  sync();
+  drawBody(article,item);
+}
+
 function remember() {
   if (!current) return;
   const row = Array.from(main.children).find(
@@ -102,12 +154,20 @@ window.addEventListener("message", (event) => {
   }
   if (!Array.isArray(s.items)) return;
   if (!s.busy) paging = false;
+  if (current && snapshot?.items?.length) remember();
   reading = undefined;
   const changedView = current !== (s.detail?.id || s.channel);
   const reset = snapshot && s.resetScroll !== snapshot.resetScroll;
   snapshot = s;
   current = s.detail?.id || s.channel;
-  if (reset) delete positions[current];
+  if (reset) {
+    delete positions[current];
+    if (current === "recommended") {
+      const ids = new Set(s.items.map(item => item.id));
+      for (const id of folded) if (!ids.has(id)) folded.delete(id);
+      positions.folded = [...folded];
+    }
+  }
   const saved = positions[current];
   nav.replaceChildren();
   main.replaceChildren();
@@ -124,11 +184,12 @@ window.addEventListener("message", (event) => {
     }
     button(nav, "刷新", "refresh");
   }
-  statusLine.textContent = s.busy ? "正在读取…" : s.error;
-  if (s.error && !s.busy) {
-    if (s.detail && s.channel === "hot") button(nav,"打开知乎原文","original");
-    if (s.login) button(nav, "登录知乎", "signin");
-    button(nav, s.login ? "继续" : "重试", "retry");
+  const footerStatus = s.action === "more" && !s.login;
+  statusLine.textContent = footerStatus ? "" : s.busy ? "正在读取…" : s.error;
+  if (s.error && !s.busy && !footerStatus) {
+    if (s.detail && s.channel === "hot") button(statusLine,"打开知乎原文","original");
+    if (s.login) button(statusLine, "登录知乎", "signin");
+    button(statusLine, s.login ? "继续" : "重试", "retry");
   }
   if (s.detail) {
     const heading = document.createElement("h1");
@@ -143,16 +204,7 @@ window.addEventListener("message", (event) => {
   } else {
     for (const item of s.items) {
       if (s.channel === "recommended") {
-        const article = document.createElement("article");
-        article.dataset.id = item.id;
-        const title = document.createElement("h2");
-        title.className = "line entry";
-        title.textContent = item.title;
-        const body = document.createElement("div");
-        body.className = "line comment feed-body";
-        article.append(title,body);
-        main.append(article);
-        drawBody(article,item);
+        renderArticle(item);
         continue;
       }
       const row = document.createElement("div");
@@ -169,8 +221,12 @@ window.addEventListener("message", (event) => {
       open.className = "entry";
       main.append(row);
     }
-    if (s.channel === "recommended" && s.items.length)
-      button(main, s.busy && paging ? "加载中…" : "加载更多", "more").onclick = loadMore;
+    if (s.channel === "recommended" && s.items.length) {
+      const footer = document.createElement("footer");
+      if (footerStatus && s.error) footer.append(document.createTextNode(s.error + " "));
+      button(footer, footerStatus && s.busy ? "加载中…" : footerStatus && s.error ? "重试加载更多" : "加载更多", "more").onclick = loadMore;
+      main.append(footer);
+    }
   }
   const anchor =
     saved?.id &&

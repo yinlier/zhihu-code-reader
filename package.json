@@ -2,7 +2,7 @@
   "name": "zhihu-code-reader",
   "displayName": "知乎代码阅读器",
   "description": "在编辑器里阅读知乎推荐与热榜文字。",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "local-reader",
   "engines": {
     "vscode": "^1.90.0"

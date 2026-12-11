@@ -6,7 +6,7 @@ body {
 nav {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
   background: var(--vscode-editor-background);
   padding: 0.5em 0;
 }
@@ -74,3 +74,17 @@ h1 {
 
 article h2 { font-size: 1em; margin: 1.2em 0 .4em; }
 .feed-body { min-height: 4em; white-space: pre-wrap; }
+
+body { margin: 0; padding: 0 clamp(10px, 3vw, 32px) 3rem; }
+main, nav, [role=status] { max-width: 82ch; margin-inline: auto; }
+nav { display: flex; gap: .25em; align-items: center; border-bottom: 1px solid var(--vscode-panel-border); }
+nav button[aria-pressed=true] { box-shadow: inset 0 -2px var(--vscode-focusBorder); text-decoration: none; }
+nav button:last-child:not(:first-child) { margin-inline-start: auto; }
+[role=status]:empty { display: none; }
+article { padding-block: 1.1em; border-bottom: 1px solid var(--vscode-panel-border); scroll-margin-top: 3.5em; }
+article header { position: sticky; top: 3em; z-index: 1; background: var(--vscode-editor-background); display: flex; align-items: baseline; gap: .75em; }
+article h2 { flex: 1; margin: 0; line-height: 1.6; }
+article header button { color: var(--vscode-descriptionForeground); font-size: .86em; }
+.feed-body { margin-top: .85em; line-height: 1.85; tab-size: 4; }
+footer { padding: 1.5em 0; text-align: center; color: var(--vscode-descriptionForeground); }
+footer button { border: 1px solid var(--vscode-panel-border); border-radius: 4px; }

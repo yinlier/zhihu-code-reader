@@ -30,6 +30,7 @@ export function activate(context: vscode.ExtensionContext) {
         detail: null as { id: string; title: string; body: string } | null,
         error: "",
         busy: false,
+        action: "",
         login: false,
         resetScroll: 0,
       };
@@ -105,6 +106,7 @@ export function activate(context: vscode.ExtensionContext) {
         if (!["signin", "refresh", "more", "detail"].includes(msg.action))
           return;
         if (msg.action !== "signin") pending = msg;
+        state.action = msg.action;
         state.busy = true;
         state.error = "";
         const version = ++revision;
