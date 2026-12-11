@@ -1,0 +1,76 @@
+body {
+  background: var(--vscode-editor-background);
+  color: var(--vscode-editor-foreground);
+  font: var(--vscode-editor-font-size) / 1.65 var(--vscode-editor-font-family);
+}
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--vscode-editor-background);
+  padding: 0.5em 0;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0.2em 0.55em;
+}
+button:hover,
+button[aria-pressed="true"] {
+  color: var(--vscode-textLink-foreground);
+  text-decoration: underline;
+}
+button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+}
+main {
+  counter-reset: line;
+}
+.line {
+  position: relative;
+  padding-left: 6ch;
+  counter-increment: line;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 1.65em;
+}
+.line::before {
+  position: absolute;
+  left: 0;
+  width: 4ch;
+  text-align: right;
+  color: var(--vscode-editorLineNumber-foreground);
+  content: counter(line);
+  user-select: none;
+}
+.entry {
+  text-align: left;
+}
+.entry::before {
+  content: "const ";
+  color: var(
+    --vscode-symbolIcon-keywordForeground,
+    var(--vscode-textLink-foreground)
+  );
+  user-select: none;
+}
+.comment::after {
+  position: absolute;
+  left: 4.3ch;
+  top: 0;
+  content: "//";
+  opacity: 0.45;
+  user-select: none;
+}
+.comment {
+  padding-left: 8ch;
+}
+h1 {
+  font-size: 1.15em;
+}
+
+article h2 { font-size: 1em; margin: 1.2em 0 .4em; }
+.feed-body { min-height: 4em; white-space: pre-wrap; }

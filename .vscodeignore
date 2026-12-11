@@ -1,0 +1,11 @@
+doc/**
+test/**
+.vscode/**
+*.vsix
+tsconfig.json
+eslint.config.mjs
+package-lock.json
+
+src/**
+tsconfig.build.json
+dist/*.d.ts
